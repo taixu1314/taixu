@@ -1,17 +1,43 @@
+<div align="center">
+
 # taixu
 
-面向 Android 12+ Root 设备的轻量显示层框架。内容直接绘制在 SurfaceFlinger 合成层，不注入目标应用；截图与录屏自动跳过，触摸事件完全穿透，音量键即可唤起。
+### 把信息叠在光里 —— 零注入的 Android 合成层显示框架
 
-## 特性
+[![Android](https://img.shields.io/badge/Android-12%2B-8CC9B0?style=flat-square)](https://developer.android.com)
+[![Root](https://img.shields.io/badge/Root-KernelSU%20%2F%20Magisk-8FB6D9?style=flat-square)](https://kernel.org/)
+[![Release](https://img.shields.io/badge/Release-v1.1-B4D2EC?style=flat-square)](https://github.com/huizihang/taixu/releases/tag/v1.1)
+[![License](https://img.shields.io/badge/License-MIT-8392A8?style=flat-square)](LICENSE)
 
-- **零应用注入**：独立 root daemon 运行，不修改目标应用进程内存、不加载 so、不申请无障碍或系统悬浮窗权限。
-- **SurfaceFlinger 寄生层**：以系统合成层方式创建独立 Surface，不占用 WindowManager 窗口。
-- **截图与录屏跳过**：`setSkipScreenshot(true)`，常规截屏与录屏不包含该层。
-- **触摸穿透**：`setTrustedOverlay(true)`，显示时滑动、点击、打字全部直达下层应用。
-- **音量键独占**：原生 `evdev` + `EVIOCGRAB` 抓取按键，触发时不弹出系统音量界面。
-- **悬浮 AI 面板**：独立面板支持手动提问，请求在独立进程执行，兼容 OpenAI 格式接口。
-- **全参数热配置**：透明度、字号、位置、目标包名、层名、模型与接口地址均可在应用内调整。
-- **内置小白教程**：应用内「使用教程 ›」提供从授权到排错的完整图文步骤与常见问题。
+**不注入目标应用，不占窗口，不挡触摸，不进截屏。一行淡灰小字，安静地浮在系统画面之上。**
+
+[下载 APK（Releases）](https://github.com/huizihang/taixu/releases/tag/v1.1) · [在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS) · [应用内小白教程](#内置教程)
+
+</div>
+
+---
+
+## 为什么是 taixu
+
+传统做法要么往目标 App 里注入代码，要么申请无障碍权限或系统悬浮窗，副作用大、痕迹明显。taixu 换了一条路径：**直接在 SurfaceFlinger 合成阶段插入一层极轻的 Surface**。目标应用进程完全不被触碰。
+
+| 方案 | 注入目标 App | 无障碍权限 | 悬浮窗权限 | 截屏可见 | 触摸穿透 |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Xposed / LSPosed Hook | 是 | 否 | 否 | 视实现 | 视实现 |
+| 无障碍悬浮文字 | 否 | 是 | 否 | 通常可见 | 需额外处理 |
+| 系统悬浮窗 | 否 | 否 | 是 | 通常可见 | 需额外处理 |
+| **taixu（SF 寄生层）** | **否** | **否** | **否** | **跳过** | **原生穿透** |
+
+## 核心能力
+
+- **零应用注入** — 独立 root daemon 运行，不修改目标应用进程内存、不加载 so、不改布局树与焦点链。
+- **淡灰小字，克制呈现** — 透明度、字号、纵向位置实时可调；默认 20% 透明度、46px、屏幕 31% 位置。
+- **截图与录屏跳过** — `setSkipScreenshot(true)`，常规截屏与录屏不包含该层。
+- **触摸完全穿透** — `setTrustedOverlay(true)`，显示时滑动、点击、打字全部直达下层应用。
+- **音量键独占触发** — 原生 `evdev` + `EVIOCGRAB` 抓取按键：按 **音量 +** 出题或收起，按 **音量 −** 立即隐藏，不弹系统音量条。
+- **悬浮 AI 面板** — 独立可拖动面板支持手动提问，兼容任意 OpenAI 格式接口，并带网页搜索回退。
+- **一键启停，重启不自启** — 需要时才拉起，不用时彻底退出；不常驻系统服务。
+- **应用内完整教程** — 从 Root 授权到常见问题，7 个分节 + 快跳目录 + 折叠 FAQ，小白照着做即可。
 
 ## 运行要求
 
@@ -21,16 +47,21 @@
 | Root | KernelSU / Magisk 等，需向 taixu 授予 root 权限 |
 | 网络 | 仅在触发解答或手动提问时需要；API Key 由使用者自备 |
 
-## 安装与上手
+## 30 秒上手
 
-1. 从 [Releases](https://github.com/huizihang/taixu/releases) 下载 `taixu.apk` 并安装。
-2. 在 Root 管理器中授予 taixu root 权限（首次打开时弹窗点允许）。
-3. 打开 taixu → 点「一键拉起」，顶部状态点变绿、出现 `VolumeDialog#` 层信息即成功。
-4. 在「接口与目标」填入自备 API Base / Model / API Key，确认目标应用包名，调好显示参数，点「保存并应用」。
-5. 打开目标应用，按 **音量 +** 触发显示或收起，按 **音量 −** 立即隐藏；也可点「显示悬浮面板」手动提问。
-6. 点「停止服务」可随时退出；设备重启后服务不自启，重新打开应用点一次「一键拉起」即可。
+1. 下载并安装 [taixu.apk](https://github.com/huizihang/taixu/releases/tag/v1.1)，在 Root 管理器里授予权限。
+2. 打开 taixu → 点「一键拉起」，状态点变绿、出现 `VolumeDialog#` 层信息即成功。
+3. 填入自备 API Base / Model / API Key，确认目标应用包名，调好显示效果，点「保存并应用」。
+4. 切到目标应用，按 **音量 +** 触发，按 **音量 −** 隐藏；也可点「显示悬浮面板」手动提问。
 
-完整步骤与常见问题的解决办法见应用内「使用教程 ›」。
+> 设备重启后服务不自启，重新打开应用点一次「一键拉起」即可；本机配置不会丢失。
+
+## 内置教程
+
+应用标题栏右侧「**使用教程 ›**」是一页完整的中文上手指南：
+
+- 00 先看懂它 · 01 开始前的准备 · 02 第一次设置（6 步）· 03 日常怎么用
+- 04 停止与重启 · 05 常见问题（9 条可展开问答）· 06 隐私与须知
 
 ## 配置项
 
