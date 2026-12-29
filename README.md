@@ -99,16 +99,13 @@ bash build.sh
 
 ## 支持开发
 
-如果 taixu 帮你省了时间，可以通过以下方式支持后续维护（完全自愿，功能不依赖赞助）：
-
-- **爱发电**：[afdian.com](https://afdian.com/)（主页链接待补充）
-- **微信 / 支付宝**：见下方收款码，或访问[在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS#support)切换查看
+如果 taixu 帮你省了时间，可以扫码支持后续维护（完全自愿，功能不依赖赞助）：
 
 | 微信 | 支付宝 |
 | :---: | :---: |
-| <img src="donate/wechat.svg" width="180" alt="微信收款码"> | <img src="donate/alipay.svg" width="180" alt="支付宝收款码"> |
+| <img src="donate/wechat.png" width="200" alt="微信收款码"> | <img src="donate/alipay.jpg" width="200" alt="支付宝收款码"> |
 
-> 维护者替换 `donate/wechat.png` 与 `donate/alipay.png` 即可上线真实收款码；当前显示的是无个人信息的占位图。
+也可在[在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS#support)切换查看。
 
 ## 许可
 
