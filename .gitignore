@@ -1,0 +1,18 @@
+# signing material — never commit
+taixu.keystore
+*.jks
+*.keystore
+*.idsig
+
+# build output & local backups
+build/
+assets/daemon.dex
+*.apk
+*.apk.bak*
+*.log
+
+# local machine artifacts
+audit.sh
+design/
+.workbuddy/
+*.genie
