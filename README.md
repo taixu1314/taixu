@@ -6,12 +6,12 @@
 
 [![Android](https://img.shields.io/badge/Android-12%2B-8CC9B0?style=flat-square)](https://developer.android.com)
 [![Root](https://img.shields.io/badge/Root-KernelSU%20%2F%20Magisk-8FB6D9?style=flat-square)](https://kernel.org/)
-[![Release](https://img.shields.io/badge/Release-v1.1-B4D2EC?style=flat-square)](https://github.com/huizihang/taixu/releases/tag/v1.1)
+[![Release](https://img.shields.io/badge/Release-v1.1-B4D2EC?style=flat-square)](https://github.com/taixu1314/taixu/releases/tag/v1.1)
 [![License](https://img.shields.io/badge/License-MIT-8392A8?style=flat-square)](LICENSE)
 
 **不注入目标应用，不占窗口，不挡触摸，不进截屏。一行淡灰小字，安静地浮在系统画面之上。**
 
-[下载 APK（Releases）](https://github.com/huizihang/taixu/releases/tag/v1.1) · [在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS) · [应用内小白教程](#内置教程)
+[下载 APK（Releases）](https://github.com/taixu1314/taixu/releases/tag/v1.1) · [在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS) · [应用内小白教程](#内置教程)
 
 </div>
 
@@ -49,7 +49,7 @@
 
 ## 30 秒上手
 
-1. 下载并安装 [taixu.apk](https://github.com/huizihang/taixu/releases/tag/v1.1)，在 Root 管理器里授予权限。
+1. 下载并安装 [taixu.apk](https://github.com/taixu1314/taixu/releases/tag/v1.1)，在 Root 管理器里授予权限。
 2. 打开 taixu → 点「一键拉起」，状态点变绿、出现 `VolumeDialog#` 层信息即成功。
 3. 填入自备 API Base / Model / API Key，确认目标应用包名，调好显示效果，点「保存并应用」。
 4. 切到目标应用，按 **音量 +** 触发，按 **音量 −** 隐藏；也可点「显示悬浮面板」手动提问。
