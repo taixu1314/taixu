@@ -11,7 +11,7 @@
 
 **不注入目标应用，不占窗口，不挡触摸，不进截屏。一行淡灰小字，安静地浮在系统画面之上。**
 
-[下载 APK（Releases）](https://github.com/taixu1314/taixu/releases/tag/v1.1) · [在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS) · [应用内小白教程](#内置教程)
+[下载 APK（Releases）](https://github.com/taixu1314/taixu/releases/tag/v1.1) · [在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS) · [应用内小白教程](#内置教程) · [支持开发](#支持开发)
 
 </div>
 
@@ -96,6 +96,19 @@ bash build.sh
 - daemon 日志仅记录文本长度与状态位，不写入题目、答案或密钥正文；读屏临时文件读取后立即删除。
 - 所有配置仅保存在设备本地，不提供云同步，不上传使用记录。
 - 仅作用于本机显示合成层；不改变服务端校验、摄像头或外部监考环境。请仅在本人拥有完全控制权的设备上使用，并遵守所在场景的规则。
+
+## 支持开发
+
+如果 taixu 帮你省了时间，可以通过以下方式支持后续维护（完全自愿，功能不依赖赞助）：
+
+- **爱发电**：[afdian.com](https://afdian.com/)（主页链接待补充）
+- **微信 / 支付宝**：见下方收款码，或访问[在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS#support)切换查看
+
+| 微信 | 支付宝 |
+| :---: | :---: |
+| <img src="donate/wechat.svg" width="180" alt="微信收款码"> | <img src="donate/alipay.svg" width="180" alt="支付宝收款码"> |
+
+> 维护者替换 `donate/wechat.png` 与 `donate/alipay.png` 即可上线真实收款码；当前显示的是无个人信息的占位图。
 
 ## 许可
 

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="微信收款码占位">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2738"/>
+      <stop offset="1" stop-color="#0e1622"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="18" fill="url(#bg)" stroke="#8fb6d9" stroke-opacity=".28"/>
+  <g fill="none" stroke="#8fb6d9" stroke-opacity=".55" stroke-width="3">
+    <path d="M28 68V28h40M172 28h40v40M28 172v40h40M172 212h40v-40"/>
+  </g>
+  <g fill="#8fb6d9" fill-opacity=".22">
+    <rect x="42" y="42" width="14" height="14" rx="2"/>
+    <rect x="184" y="42" width="14" height="14" rx="2"/>
+    <rect x="42" y="184" width="14" height="14" rx="2"/>
+    <rect x="184" y="184" width="14" height="14" rx="2"/>
+  </g>
+  <text x="120" y="112" text-anchor="middle" fill="#f2f6fb" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="600">微信收款码</text>
+  <text x="120" y="138" text-anchor="middle" fill="#8392a8" font-family="JetBrains Mono, monospace" font-size="11">donate/wechat.png</text>
+  <text x="120" y="160" text-anchor="middle" fill="#8392a8" font-family="Noto Sans CJK SC, sans-serif" font-size="11">替换同名文件即可生效</text>
+</svg>
