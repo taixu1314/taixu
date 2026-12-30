@@ -6,12 +6,12 @@
 
 [![Android](https://img.shields.io/badge/Android-12%2B-8CC9B0?style=flat-square)](https://developer.android.com)
 [![Root](https://img.shields.io/badge/Root-KernelSU%20%2F%20Magisk-8FB6D9?style=flat-square)](https://kernel.org/)
-[![Release](https://img.shields.io/badge/Release-v1.1-B4D2EC?style=flat-square)](https://github.com/taixu1314/taixu/releases/tag/v1.1)
+[![Release](https://img.shields.io/badge/Release-v1.2-B4D2EC?style=flat-square)](https://github.com/taixu1314/taixu/releases/tag/v1.2)
 [![License](https://img.shields.io/badge/License-MIT-8392A8?style=flat-square)](LICENSE)
 
 **不注入目标应用，不占窗口，不挡触摸，不进截屏。一行淡灰小字，安静地浮在系统画面之上。**
 
-[下载 APK（Releases）](https://github.com/taixu1314/taixu/releases/tag/v1.1) · [在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS) · [应用内小白教程](#内置教程) · [支持开发](#支持开发)
+[下载 APK（Releases）](https://github.com/taixu1314/taixu/releases/tag/v1.2) · [在线介绍页](https://taixu-sf-layer.app.workbuddy.host/?sharecode=FS2PGPTGAS) · [应用内小白教程](#内置教程) · [支持开发](#支持开发)
 
 </div>
 
@@ -44,24 +44,26 @@
 | 项目 | 要求 |
 | --- | --- |
 | Android 版本 | 12 及以上（依赖 `setSkipScreenshot` / `setTrustedOverlay`，API 31+） |
-| Root | KernelSU / Magisk 等，需向 taixu 授予 root 权限 |
+| Root | KernelSU / APatch / Magisk 等，需向 taixu 授予 root 权限 |
 | 网络 | 仅在触发解答或手动提问时需要；API Key 由使用者自备 |
 
 ## 30 秒上手
 
-1. 下载并安装 [taixu.apk](https://github.com/taixu1314/taixu/releases/tag/v1.1)，在 Root 管理器里授予权限。
+1. 下载并安装 [taixu.apk](https://github.com/taixu1314/taixu/releases/tag/v1.2)，在 Root 管理器里授予权限。
 2. 打开 taixu → 点「一键拉起」，状态点变绿、出现 `VolumeDialog#` 层信息即成功。
 3. 填入自备 API Base / Model / API Key，确认目标应用包名，调好显示效果，点「保存并应用」。
 4. 切到目标应用，按 **音量 +** 触发，按 **音量 −** 隐藏；也可点「显示悬浮面板」手动提问。
 
 > 设备重启后服务不自启，重新打开应用点一次「一键拉起」即可；本机配置不会丢失。
+>
+> **KernelSU 用户注意**：KSU 对未授权应用隐藏 su，不会自动弹授权框。请打开 KernelSU → 超级用户 → 手动给 taixu 开启 root 开关，再回应用点「一键拉起」。v1.2 已自动探测多 su 路径并提供一键跳转管理器。
 
 ## 内置教程
 
 应用标题栏右侧「**使用教程 ›**」是一页完整的中文上手指南：
 
 - 00 先看懂它 · 01 开始前的准备 · 02 第一次设置（6 步）· 03 日常怎么用
-- 04 停止与重启 · 05 常见问题（9 条可展开问答）· 06 隐私与须知
+- 04 停止与重启 · 05 常见问题（11 条可展开问答）· 06 隐私与须知
 
 ## 配置项
 
@@ -77,7 +79,7 @@
 | `grab` | `true` | 独占音量键输入 |
 | `api_base` | `https://api.deepseek.com` | OpenAI 兼容接口地址 |
 | `model` | `deepseek-flash` | 模型名称 |
-| `api_key` | *空* | 使用者自备密钥，安装包不内置 |
+| `api_key` | *空* | 使用者自备密钥 |
 
 ## 从源码构建
 
@@ -92,9 +94,8 @@ bash build.sh
 
 ## 隐私与边界
 
-- 仓库与发布包不含任何 API Key、账号、手机号、设备标识或本机配置。
-- daemon 日志仅记录文本长度与状态位，不写入题目、答案或密钥正文；读屏临时文件读取后立即删除。
-- 所有配置仅保存在设备本地，不提供云同步，不上传使用记录。
+- 密钥与配置由使用者自行填写，仅保存在设备本地。
+- 不提供云同步，不上传使用记录。
 - 仅作用于本机显示合成层；不改变服务端校验、摄像头或外部监考环境。请仅在本人拥有完全控制权的设备上使用，并遵守所在场景的规则。
 
 ## 支持开发

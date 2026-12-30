@@ -32,7 +32,11 @@ import java.util.concurrent.TimeUnit;
 /** Floating panel with spatial glass styling, unified components and elastic feedback. */
 final class Panel {
     private static final String DIR = "/data/local/tmp/taixu";
-    private static final String SU = "/system/bin/su";
+    private static final String[] SU_CANDIDATES = {
+            "/system/bin/su", "/system/xbin/su",
+            "/data/adb/ksu/bin/su", "/data/adb/ap/bin/su", "/data/adb/magisk/su", "su"
+    };
+    private static String suBin = null;
 
     private static View root;
     private static WindowManager wm;
@@ -319,10 +323,25 @@ final class Panel {
         try { Toast.makeText(ctx, m, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
     }
 
+    private static synchronized String resolveSu() {
+        if (suBin != null) return suBin;
+        for (String c : SU_CANDIDATES) {
+            String r = execSu(c, "id", null);
+            if (r.contains("uid=0")) { suBin = c; return c; }
+        }
+        return null;
+    }
+
     private static String su(String cmd, String stdin) {
+        String bin = resolveSu();
+        if (bin == null) return "";
+        return execSu(bin, cmd, stdin);
+    }
+
+    private static String execSu(String bin, String cmd, String stdin) {
         Process p = null;
         try {
-            p = new ProcessBuilder(SU, "-c", cmd).redirectErrorStream(true).start();
+            p = new ProcessBuilder(bin, "-c", cmd).redirectErrorStream(true).start();
             if (stdin != null) {
                 try (OutputStream os = p.getOutputStream()) {
                     os.write(stdin.getBytes("UTF-8"));

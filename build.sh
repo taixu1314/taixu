@@ -23,13 +23,13 @@ mkdir -p build/daemon_classes build/daemon_dex build/classes build/dex
 
 # 1. root daemon dex -> assets/daemon.dex
 find src/com/taixu/core/daemon -name '*.java' > build/daemon_sources.txt
-javac -encoding UTF-8 -source 1.8 -target 1.8 -cp "$AJ" -d build/daemon_classes @build/daemon_sources.txt 2>build/daemon_javac.log || (grep -v "警告\|warning" build/daemon_javac.log; exit 1)
+javac -encoding UTF-8 -g:none -source 1.8 -target 1.8 -cp "$AJ" -d build/daemon_classes @build/daemon_sources.txt 2>build/daemon_javac.log || (grep -v "警告\|warning" build/daemon_javac.log; exit 1)
 (cd build/daemon_classes && java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$AJ" --output ../daemon_dex $(find . -name '*.class' | sed 's|^\./||')) 2>&1 | grep -v -i warning || true
 cp build/daemon_dex/classes.dex assets/daemon.dex
 
 # 2. launcher APK dex
 find src/com/taixu/core -maxdepth 1 -name '*.java' > build/sources.txt
-javac -encoding UTF-8 -source 1.8 -target 1.8 -cp "$AJ" -d build/classes @build/sources.txt 2>build/javac.log || (grep -v "警告\|warning" build/javac.log; exit 1)
+javac -encoding UTF-8 -g:none -source 1.8 -target 1.8 -cp "$AJ" -d build/classes @build/sources.txt 2>build/javac.log || (grep -v "警告\|warning" build/javac.log; exit 1)
 CLASSES=$(cd build/classes && find . -name '*.class' | sed 's|^\./||')
 (cd build/classes && java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib "$AJ" --output ../dex $CLASSES) 2>&1 | grep -v -i warning || true
 

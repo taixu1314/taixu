@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.util.Base64;
 import android.view.Window;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,6 +22,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -42,16 +44,29 @@ public class MainActivity extends Activity {
     private static final String LEGACY_DIR = "/data/local/tmp/sfghost";
     private static final String DAEMON = "com.taixu.core.daemon.Main";
     private static final String LEGACY_DAEMON = "com.taixu.sfghost.Main";
-    private static final String SU = "/system/bin/su";
+    private static final String[] SU_CANDIDATES = {
+            "/system/bin/su", "/system/xbin/su",
+            "/data/adb/ksu/bin/su", "/data/adb/ap/bin/su", "/data/adb/magisk/su", "su"
+    };
+    private static final String[][] MANAGERS = {
+            {"me.weishu.kernelsu", "KernelSU"},
+            {"me.weishu.kernelsu.debug", "KernelSU"},
+            {"me.bmax.apatch", "APatch"},
+            {"com.topjohnwu.magisk", "Magisk"},
+            {"com.topjohnwu.magisk.alpha", "Magisk Alpha"}
+    };
     private static final String[] MODELS = {"deepseek-flash", "deepseek-chat", "deepseek-reasoner"};
     private static final String[] ASSETS = {"daemon.dex", "evgrab", "start.sh", "stop.sh"};
 
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private String suBin = null;
+    private String suDenied = null;
+    private boolean rootHelpShown = false;
     private View statusDot;
     private TextView statusLabel, statusPid, layerLine, logView, roAlpha, roSize, roPos;
     private ScopeView scope;
     private EditText apiKeyEdit, apiBaseEdit, targetEdit;
-    private Spinner modelSpinner;
+    private AutoCompleteTextView modelEdit;
     private SeekBar alphaBar, sizeBar, posBar;
     private Switch searchSwitch, grabSwitch;
     private Button btnStart, btnStop, btnRefresh, btnSave, btnReplay, btnReset, btnPanel, btnAdb, btnTcp;
@@ -192,26 +207,23 @@ public class MainActivity extends Activity {
         apiKeyEdit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         root.addView(apiKeyEdit);
-        TextView keyNote = Ui.text(this, "仅保存在本机 root 目录，不随应用分发", 11, Ui.INK_SUBTLE, false);
-        keyNote.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 8));
-        root.addView(keyNote);
 
-        root.addView(fieldHead("回答模型"));
-        FrameLayout spinnerWrap = new FrameLayout(this);
-        modelSpinner = new Spinner(this);
-        ArrayAdapter<String> ad = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, MODELS);
-        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        modelSpinner.setAdapter(ad);
-        modelSpinner.setBackground(Ui.box(0x66070A0F, Ui.EDGE, 1, Ui.dp(this, 8)));
-        modelSpinner.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 28), 0);
-        spinnerWrap.addView(modelSpinner, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 40)));
-        TextView caret = Ui.text(this, "▾", 13, Ui.INK_SUBTLE, false);
-        caret.setPadding(0, 0, Ui.dp(this, 12), 0);
-        spinnerWrap.addView(caret, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.CENTER_VERTICAL | Gravity.END));
-        root.addView(spinnerWrap);
+        root.addView(fieldHead("回答模型（可自定义，下拉选默认模型）"));
+        modelEdit = new AutoCompleteTextView(this);
+        modelEdit.setHint("输入任意模型名");
+        modelEdit.setHintTextColor(Ui.INK_SUBTLE);
+        modelEdit.setTextColor(Ui.INK);
+        modelEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        modelEdit.setSingleLine(true);
+        modelEdit.setMinHeight(Ui.dp(this, 40));
+        modelEdit.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        modelEdit.setBackground(Ui.box(0x66070A0F, Ui.EDGE, 1, Ui.dp(this, 8)));
+        modelEdit.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, MODELS));
+        modelEdit.setThreshold(1);
+        modelEdit.setText(MODELS[0], false);
+        modelEdit.setOnClickListener(v -> modelEdit.showDropDown());
+        modelEdit.setOnFocusChangeListener((v, has) -> { if (has) modelEdit.showDropDown(); });
+        root.addView(modelEdit);
 
         root.addView(fieldHead("目标应用包名"));
         targetEdit = Ui.field(this, "com.chaoxing.mobile");
@@ -244,10 +256,10 @@ public class MainActivity extends Activity {
         logView.setBackground(Ui.box(0x77070A0F, Ui.EDGE, 1, Ui.dp(this, 8)));
         root.addView(logView);
 
-        btnStart.setOnClickListener(v -> { Ui.spring(btnStart); runSu("一键拉起", true); });
-        btnStop.setOnClickListener(v -> { Ui.spring(btnStop); runSu("停止服务", "sh " + DIR + "/stop.sh", true); });
-        btnRefresh.setOnClickListener(v -> { Ui.spring(btnRefresh); reloadAll(); });
-        btnSave.setOnClickListener(v -> { Ui.spring(btnSave); saveAndApply(); });
+        btnStart.setOnClickListener(v -> { Ui.spring(btnStart); rootHelpShown = false; runSu("一键拉起", true); });
+        btnStop.setOnClickListener(v -> { Ui.spring(btnStop); rootHelpShown = false; runSu("停止服务", "sh " + DIR + "/stop.sh", true); });
+        btnRefresh.setOnClickListener(v -> { Ui.spring(btnRefresh); rootHelpShown = false; reloadAll(); });
+        btnSave.setOnClickListener(v -> { Ui.spring(btnSave); rootHelpShown = false; saveAndApply(); });
         btnReplay.setOnClickListener(v -> runSu("重看上一题", "touch " + DIR + "/trig_replay", false));
         btnReset.setOnClickListener(v -> runSu("重置显示记录", "touch " + DIR + "/trig_reset", false));
         btnPanel.setOnClickListener(v -> showPanel());
@@ -281,18 +293,27 @@ public class MainActivity extends Activity {
         head.addView(out);
         root.addView(head);
         SeekBar bar = Ui.slider(this, initial);
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                int v = clamp(p, lo, hi);
-                if (fromUser && p != v) s.setProgress(v);
-                out.setText(format(title, v));
-                syncScope();
-            }
-            public void onStartTrackingTouch(SeekBar s) {}
-            public void onStopTrackingTouch(SeekBar s) {}
-        });
+        bar.setOnSeekBarChangeListener(new SliderListener(this, lo, hi, out, title));
         root.addView(bar);
         return bar;
+    }
+
+    private static final class SliderListener implements SeekBar.OnSeekBarChangeListener {
+        final MainActivity host;
+        final int lo, hi;
+        final TextView out;
+        final String title;
+        SliderListener(MainActivity host, int lo, int hi, TextView out, String title) {
+            this.host = host; this.lo = lo; this.hi = hi; this.out = out; this.title = title;
+        }
+        public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+            int v = host.clamp(p, lo, hi);
+            if (fromUser && p != v) s.setProgress(v);
+            out.setText(host.format(title, v));
+            host.syncScope();
+        }
+        public void onStartTrackingTouch(SeekBar s) {}
+        public void onStopTrackingTouch(SeekBar s) {}
     }
 
     private String format(String title, int v) {
@@ -404,7 +425,7 @@ public class MainActivity extends Activity {
             Res r = su(USB_DIAG, (String) null);
             String s = r.out == null ? "" : r.out.trim();
             final String txt = s.isEmpty()
-                    ? ("su 无输出 rc=" + r.code + "\n请确认 KernelSU 已授予 taixu root 权限") : s;
+                    ? ("su 无输出 rc=" + r.code + "\n" + (r.code == -2 ? rootHint() : "请确认已授予 taixu root 权限")) : s;
             ui.post(() -> out.setText(txt));
         }).start();
     }
@@ -471,16 +492,125 @@ public class MainActivity extends Activity {
         Toast.makeText(this, m, Toast.LENGTH_SHORT).show();
     }
 
+    private void showError(String title, String msg) {
+        ScrollView sv = new ScrollView(this);
+        TextView tv = new TextView(this);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+        tv.setTextColor(Ui.INK);
+        tv.setTextIsSelectable(true);
+        tv.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        tv.setText(msg);
+        sv.addView(tv);
+        new AlertDialog.Builder(this).setTitle(title).setView(sv)
+                .setPositiveButton("关闭", null)
+                .setNeutralButton("复制", (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("taixu-err", msg));
+                    toast("已复制");
+                }).show();
+    }
+
     private static class Res {
         int code;
         String out;
         Res(int c, String o) { code = c; out = o; }
     }
 
+    /** Resolve a working su binary across KernelSU / APatch / Magisk / custom paths. */
+    private synchronized String resolveSu() {
+        if (suBin != null) return suBin;
+        if (suDenied != null) return null;
+        for (String c : SU_CANDIDATES) {
+            Res r = execSu(c, "id", null, 12000);
+            String o = r.out == null ? "" : r.out.trim();
+            if (r.code == 0 && o.contains("uid=0")) {
+                suBin = c;
+                return c;
+            }
+            String t = (r.code == -2 ? o : "").toLowerCase(java.util.Locale.ROOT);
+            boolean missing = t.contains("no such file or directory") || t.contains("enoent")
+                    || t.contains("not found") || t.contains("permission denied");
+            if (!missing) {
+                suDenied = rootHint();
+                break;
+            }
+        }
+        return null;
+    }
+
+    private String managerPkg() {
+        for (String[] m : MANAGERS) {
+            try {
+                getPackageManager().getApplicationInfo(m[0], 0);
+                return m[0];
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    private String rootHint() {
+        String pkg = managerPkg();
+        String name = "Root 管理器";
+        if (pkg != null) {
+            for (String[] m : MANAGERS) if (m[0].equals(pkg)) name = m[1];
+        }
+        if (pkg == null) {
+            return "未找到可用的 su：请确认设备已安装 KernelSU、APatch 或 Magisk 并正常 Root。";
+        }
+        if ("KernelSU".equals(name)) {
+            return "KernelSU 尚未给 taixu 授权（内核对未授权应用隐藏 su，所以不会弹窗）。"
+                    + "请打开 KernelSU → 超级用户 → 手动添加并开启 taixu 的 root 开关，再回本应用点「一键拉起」。";
+        }
+        if ("APatch".equals(name)) {
+            return "APatch 尚未给 taixu 授权：请打开 APatch → 超级用户 → 开启 taixu 的 root 开关，再回本应用重试。";
+        }
+        return "Magisk 尚未给 taixu 授权：请打开 Magisk → 超级用户 → 允许 taixu 的 root 请求；"
+                + "若已允许，检查是否开启隐藏 su 或被模块拦截。";
+    }
+
+    private void showRootHelp() {
+        final String hint = suDenied != null ? suDenied : rootHint();
+        final String pkg = managerPkg();
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle("需要 Root 授权")
+                .setMessage(hint)
+                .setNegativeButton("知道了", null)
+                .setNeutralButton("复制提示", (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("taixu-root", hint));
+                    toast("已复制");
+                });
+        if (pkg != null) {
+            b.setPositiveButton("打开 " + (hint.contains("KernelSU") ? "KernelSU"
+                    : hint.contains("APatch") ? "APatch" : "Magisk"), (d, w) -> {
+                try {
+                    Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (i != null) startActivity(i);
+                    else toast("无法启动管理器，请手动打开");
+                } catch (Throwable t) { toast("无法启动管理器，请手动打开"); }
+            });
+        }
+        b.show();
+    }
+
     private Res su(String cmd, byte[] stdin) {
+        String bin = resolveSu();
+        if (bin == null) {
+            String hint = suDenied != null ? suDenied : rootHint();
+            if (!rootHelpShown) {
+                rootHelpShown = true;
+                ui.post(this::showRootHelp);
+            }
+            return new Res(-2, hint);
+        }
+        return execSu(bin, cmd, stdin, 90000);
+    }
+
+    private Res execSu(String bin, String cmd, byte[] stdin, long timeoutMs) {
         Process p = null;
         try {
-            p = new ProcessBuilder(SU, "-c", cmd).redirectErrorStream(true).start();
+            p = new ProcessBuilder(bin, "-c", cmd).redirectErrorStream(true).start();
             final ByteArrayOutputStream bos = new ByteArrayOutputStream();
             final Process fp = p;
             Thread reader = new Thread(() -> {
@@ -500,13 +630,13 @@ public class MainActivity extends Activity {
             } else {
                 try { p.getOutputStream().close(); } catch (Throwable ignored) {}
             }
-            boolean done = p.waitFor(90, TimeUnit.SECONDS);
+            boolean done = p.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
             reader.join(1000);
             if (!done) { p.destroy(); return new Res(-1, "timeout"); }
             return new Res(p.exitValue(), new String(bos.toByteArray(), "UTF-8"));
         } catch (Throwable t) {
             if (p != null) try { p.destroy(); } catch (Throwable ignored) {}
-            return new Res(-2, "su error: " + t);
+            return new Res(-2, t.toString());
         }
     }
 
@@ -526,27 +656,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Write payload without relying on su stdin forwarding (base64 in argv, fallback to cat). */
+    private Res writeFile(String path, byte[] data, String mode) {
+        String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
+        Res r = su("echo '" + b64 + "' | base64 -d > " + path + " && chmod " + mode + " " + path, (String) null);
+        String out = r.out == null ? "" : r.out.trim();
+        Res chk = su("[ -s " + path + " ] && echo 1 || echo 0", (String) null);
+        if (r.code == 0 && "1".equals(chk.out == null ? "" : chk.out.trim())) return r;
+        Res fb = su("cat > " + path, data);
+        if (fb.code != 0) return new Res(fb.code, (out + " " + (fb.out == null ? "" : fb.out.trim())).trim());
+        su("chmod " + mode + " " + path, (String) null);
+        return fb;
+    }
+
     /** Releases bundled root payload into /data/local/tmp/taixu (0700 root). */
     private String deploy() {
-        Res mk = su("mkdir -p " + DIR + " && chmod 700 " + DIR, (String) null);
-        if (mk.code != 0) return "创建目录失败：" + mk.out.trim();
+        Res mk = su("mkdir -p " + DIR + " && chown 0:0 " + DIR + " && chmod 700 " + DIR, (String) null);
+        if (mk.code != 0) {
+            Res diag = su("id; getenforce; ls -ld /data/local/tmp " + DIR + " 2>&1", (String) null);
+            return "创建目录失败：" + mk.out.trim() + " | " + (diag.out == null ? "" : diag.out.trim());
+        }
         for (String a : ASSETS) {
             byte[] data = readAsset(a);
             if (data == null) return "缺少内置资源：" + a;
-            Res w = su("cat > " + DIR + "/" + a, data);
-            if (w.code != 0) return "释放 " + a + " 失败：" + w.out.trim();
+            String mode = a.equals("evgrab") ? "700" : (a.endsWith(".sh") ? "755" : "644");
+            Res w = writeFile(DIR + "/" + a, data, mode);
+            if (w.code != 0) {
+                Res diag = su("id; getenforce; ls -ld " + DIR + " 2>&1; df -h /data/local/tmp 2>&1", (String) null);
+                return "释放 " + a + " 失败：" + w.out.trim() + " | " + (diag.out == null ? "" : diag.out.trim());
+            }
         }
         su("chown -R 0:0 " + DIR + "; chmod 700 " + DIR + "; chmod 700 " + DIR + "/evgrab; chmod 755 " + DIR + "/start.sh " + DIR + "/stop.sh", (String) null);
         Res existing = su("[ -f " + DIR + "/config.properties ] && echo 1 || echo 0", (String) null);
         if (!"1".equals(existing.out == null ? "" : existing.out.trim())) {
             byte[] cfg = readAsset("config.properties");
-            if (cfg != null) su("cat > " + DIR + "/config.properties", cfg);
+            if (cfg != null) writeFile(DIR + "/config.properties", cfg, "600");
             su("if [ -f " + LEGACY_DIR + "/config.properties ]; then cp " + LEGACY_DIR + "/config.properties " + DIR + "/config.properties; fi", (String) null);
         }
         Res hasSet = su("[ -f " + DIR + "/settings.properties ] && echo 1 || echo 0", (String) null);
         if (!"1".equals(hasSet.out == null ? "" : hasSet.out.trim())) {
             byte[] set = readAsset("settings.properties");
-            if (set != null) su("cat > " + DIR + "/settings.properties", set);
+            if (set != null) writeFile(DIR + "/settings.properties", set, "644");
         }
         return null;
     }
@@ -556,12 +706,12 @@ public class MainActivity extends Activity {
     }
 
     private void runSu(String name, String cmd, boolean refresh) {
-        toast(name + " …（首次使用请在弹窗中允许 root）");
+        toast(name + " …（首次使用请允许 root 授权）");
         new Thread(() -> {
             String runCmd = cmd;
             if (runCmd == null) {
                 String err = deploy();
-                if (err != null) { ui.post(() -> toast(err)); return; }
+                if (err != null) { ui.post(() -> showError("部署失败", err)); return; }
                 runCmd = "sh " + DIR + "/start.sh";
             }
             Res r = su(runCmd, (String) null);
@@ -622,11 +772,7 @@ public class MainActivity extends Activity {
         if (base != null) apiBaseEdit.setText(base);
         String model = prop(set, "model");
         if (model == null) model = prop(conf, "model");
-        if (model != null) {
-            for (int i = 0; i < MODELS.length; i++) {
-                if (MODELS[i].equals(model)) { modelSpinner.setSelection(i); break; }
-            }
-        }
+        if (model != null && !model.isEmpty()) modelEdit.setText(model, false);
         String target = prop(set, "target");
         if (target != null) targetEdit.setText(target);
         try {
@@ -676,8 +822,8 @@ public class MainActivity extends Activity {
         final String key = apiKeyEdit.getText().toString().trim();
         final String base = apiBaseEdit.getText().toString().trim();
         final String target = targetEdit.getText().toString().trim();
-        int sel = modelSpinner.getSelectedItemPosition();
-        final String model = MODELS[sel < 0 || sel >= MODELS.length ? 0 : sel];
+        String m = modelEdit.getText().toString().trim();
+        final String model = m.isEmpty() ? MODELS[0] : m;
         final int alpha = clamp(alphaBar.getProgress(), 20, 100);
         final int size = clamp(sizeBar.getProgress(), 30, 90);
         final int pos = clamp(posBar.getProgress(), 5, 85);
@@ -690,9 +836,9 @@ public class MainActivity extends Activity {
         toast("保存中…");
         new Thread(() -> {
             String err = deploy();
-            if (err != null) { ui.post(() -> toast(err)); return; }
-            Res r1 = su("cat > " + DIR + "/config.properties && chmod 600 " + DIR + "/config.properties", conf);
-            Res r2 = su("cat > " + DIR + "/settings.properties && chmod 644 " + DIR + "/settings.properties", set);
+            if (err != null) { ui.post(() -> showError("部署失败", err)); return; }
+            Res r1 = writeFile(DIR + "/config.properties", conf.getBytes(java.nio.charset.StandardCharsets.UTF_8), "600");
+            Res r2 = writeFile(DIR + "/settings.properties", set.getBytes(java.nio.charset.StandardCharsets.UTF_8), "644");
             if (r1.code != 0 || r2.code != 0) {
                 String e = ((r1.out == null ? "" : r1.out) + " " + (r2.out == null ? "" : r2.out)).trim();
                 final String fm = e.isEmpty() ? "su 未授权或失败" : e;
