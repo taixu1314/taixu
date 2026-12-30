@@ -37,6 +37,7 @@ import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
 import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
@@ -111,7 +112,7 @@ public class MainActivity extends Activity {
         LinearLayout titleRow = row();
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         titleRow.addView(Ui.text(this, "太虚", 22, Ui.INK, true), weight());
-        titleRow.addView(monoSmall("v1.1", Ui.INK_SUBTLE));
+        titleRow.addView(monoSmall("v1.3", Ui.INK_SUBTLE));
         Button btnGuide = Ui.quietBtn(this, "使用教程 ›");
         btnGuide.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         btnGuide.setPadding(Ui.dp(this, 10), 0, 0, 0);
@@ -493,6 +494,9 @@ public class MainActivity extends Activity {
     }
 
     private void showError(String title, String msg) {
+        final String text = (msg != null && msg.contains("Text file busy"))
+                ? "文件正被运行中的服务占用。先点「停止服务」，再点「保存」或「一键拉起」即可。\n\n" + msg
+                : msg;
         ScrollView sv = new ScrollView(this);
         TextView tv = new TextView(this);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
@@ -500,13 +504,13 @@ public class MainActivity extends Activity {
         tv.setTextColor(Ui.INK);
         tv.setTextIsSelectable(true);
         tv.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
-        tv.setText(msg);
+        tv.setText(text);
         sv.addView(tv);
         new AlertDialog.Builder(this).setTitle(title).setView(sv)
                 .setPositiveButton("关闭", null)
                 .setNeutralButton("复制", (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("taixu-err", msg));
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("taixu-err", text));
                     toast("已复制");
                 }).show();
     }
@@ -657,15 +661,30 @@ public class MainActivity extends Activity {
     }
 
     /** Write payload without relying on su stdin forwarding (base64 in argv, fallback to cat). */
+    private static String sha256(byte[] data) {
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-256").digest(data);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02x", b & 0xff));
+            return sb.toString();
+        } catch (Throwable t) { return ""; }
+    }
+
+    /** Writes via a temp file + atomic rename, so exec'ing binaries never hit ETXTBSY. */
     private Res writeFile(String path, byte[] data, String mode) {
+        String tmp = path + ".tmp";
         String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
-        Res r = su("echo '" + b64 + "' | base64 -d > " + path + " && chmod " + mode + " " + path, (String) null);
+        String cmd = "echo '" + b64 + "' | base64 -d > " + tmp
+                + " && chmod " + mode + " " + tmp
+                + " && mv -f " + tmp + " " + path;
+        Res r = su(cmd, (String) null);
         String out = r.out == null ? "" : r.out.trim();
-        Res chk = su("[ -s " + path + " ] && echo 1 || echo 0", (String) null);
-        if (r.code == 0 && "1".equals(chk.out == null ? "" : chk.out.trim())) return r;
-        Res fb = su("cat > " + path, data);
+        if (r.code == 0) return r;
+        su("rm -f " + tmp, (String) null);
+        Res fb = su("cat > " + tmp, data);
         if (fb.code != 0) return new Res(fb.code, (out + " " + (fb.out == null ? "" : fb.out.trim())).trim());
-        su("chmod " + mode + " " + path, (String) null);
+        Res mv = su("chmod " + mode + " " + tmp + " && mv -f " + tmp + " " + path, (String) null);
+        if (mv.code != 0) return new Res(mv.code, (out + " " + (mv.out == null ? "" : mv.out.trim())).trim());
         return fb;
     }
 
@@ -680,7 +699,12 @@ public class MainActivity extends Activity {
             byte[] data = readAsset(a);
             if (data == null) return "缺少内置资源：" + a;
             String mode = a.equals("evgrab") ? "700" : (a.endsWith(".sh") ? "755" : "644");
-            Res w = writeFile(DIR + "/" + a, data, mode);
+            String dst = DIR + "/" + a;
+            // Identical digest means already deployed; skip rewriting an exec'ing binary.
+            String digest = sha256(data);
+            Res same = su("[ -f " + dst + " ] && [ -n \"" + digest + "\" ] && [ \"" + digest + "\" = \"$(sha256sum " + dst + " 2>/dev/null | cut -d' ' -f1)\" ] && echo 1 || echo 0", (String) null);
+            if (same.out != null && "1".equals(same.out.trim())) continue;
+            Res w = writeFile(dst, data, mode);
             if (w.code != 0) {
                 Res diag = su("id; getenforce; ls -ld " + DIR + " 2>&1; df -h /data/local/tmp 2>&1", (String) null);
                 return "释放 " + a + " 失败：" + w.out.trim() + " | " + (diag.out == null ? "" : diag.out.trim());

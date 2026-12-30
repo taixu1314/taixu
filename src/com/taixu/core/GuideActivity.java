@@ -172,6 +172,8 @@ public class GuideActivity extends Activity {
         LinearLayout s5 = section("05", "常见问题", "点问题展开解决办法");
         faq(s5, "不弹 root 申请，或报 /system/bin/su: No such file or directory？",
                 "KernelSU 对未授权应用会隐藏 su 路径，不会弹窗。打开 KernelSU → 超级用户 → 手动给 taixu 开启 root 开关，再回本应用点「一键拉起」。应用内也会弹出「需要 Root 授权」提示，可直接点按钮跳转到管理器。APatch / Magisk 同理，v1.2 已自动探测多个 su 路径。");
+        faq(s5, "点「保存」报「释放 evgrab 失败：Text file busy」？",
+                "服务正在运行时 evgrab 文件被占用，系统禁止直接覆写。v1.3 已改为临时文件 + 原子替换，并跳过内容一致的二进制；若仍遇到，点「停止服务」后再点「保存」或「一键拉起」即可。");
         faq(s5, "提示「释放 evgrab 失败 / can't create /data/local/tmp/taixu/...」？",
                 "多为旧目录残留属主或 SELinux 限制。v1.2 已改为先 chown 目录再通过 base64 写入，不依赖 su 的 stdin 转发。若仍失败，点弹窗「复制」把完整诊断发出来；也可先在 Root 管理器终端执行一次：su -c 'chown -R 0:0 /data/local/tmp/taixu; chmod 700 /data/local/tmp/taixu'，再点「一键拉起」。");
         faq(s5, "点「一键拉起」没反应，状态一直是灰色？",
