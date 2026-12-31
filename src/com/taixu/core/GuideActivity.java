@@ -85,9 +85,8 @@ public class GuideActivity extends Activity {
                 "版本过低时，系统缺少图层跳过截屏与触摸穿透所需的接口，无法使用。"
         });
         step(s1, "2", "确认 Root 已就绪", new String[]{
-                "设备上已安装 KernelSU、APatch 或 Magisk 等 Root 管理器，并且能正常授予应用 root 权限。",
-                "Magisk / APatch：首次打开 taixu 时弹出授权请求，选「允许 / 授予」。",
-                "KernelSU：它不会自动弹窗，也不会对未授权应用显示 su。请打开 KernelSU → 超级用户 → 手动添加 taixu 并开启 root 开关，再回本应用点「一键拉起」。"
+                "设备上已安装 KernelSU 或 Magisk 等 Root 管理器，并且能正常授予应用 root 权限。",
+                "首次打开 taixu 时如果弹出授权请求，请选择「允许 / 授予」，否则后续按钮会提示无权限。"
         });
         step(s1, "3", "安装本应用", new String[]{
                 "直接安装 taixu.apk 即可，图标是系统设置样式，名称显示为 taixu。",
@@ -108,12 +107,13 @@ public class GuideActivity extends Activity {
                 "如果你用其他兼容 OpenAI 格式的服务，把地址改成服务商提供的接口地址即可；不改就保持默认。"
         });
         step(s2, "3", "填自己的 API Key", new String[]{
-                "在「API Key」一栏填入你在服务商后台自己创建的密钥。",
+                "在「API Key」一栏填入你在服务商后台自己创建的密钥，安装包里不内置任何密钥。",
+                "密钥只保存在这台设备的本机配置里，不会发给第三方；请不要把它截图发给别人。",
                 "如果暂时没有 Key，也可以先用网页搜索回退，但回答质量取决于搜索结果。"
         });
         step(s2, "4", "选模型", new String[]{
-                "「回答模型」可以直接输入任意模型名，点输入框会下拉列出默认的 deepseek-flash、deepseek-chat、deepseek-reasoner 供选择。",
-                "deepseek-flash 速度最快，deepseek-chat 均衡，deepseek-reasoner 思考更细但更慢；使用其他兼容接口时填入服务商的模型名即可。"
+                "「回答模型」下拉框：deepseek-flash 速度最快，deepseek-chat 均衡，deepseek-reasoner 思考更细但更慢。",
+                "新手建议先用 deepseek-flash；如果答案不理想再换 deepseek-chat。"
         });
         step(s2, "5", "确认目标应用包名", new String[]{
                 "「目标应用包名」默认已预填，保持默认即可；只有需要换到别的应用时才修改。",
@@ -170,12 +170,6 @@ public class GuideActivity extends Activity {
 
         // section 5
         LinearLayout s5 = section("05", "常见问题", "点问题展开解决办法");
-        faq(s5, "不弹 root 申请，或报 /system/bin/su: No such file or directory？",
-                "KernelSU 对未授权应用会隐藏 su 路径，不会弹窗。打开 KernelSU → 超级用户 → 手动给 taixu 开启 root 开关，再回本应用点「一键拉起」。应用内也会弹出「需要 Root 授权」提示，可直接点按钮跳转到管理器。APatch / Magisk 同理，v1.2 已自动探测多个 su 路径。");
-        faq(s5, "点「保存」报「释放 evgrab 失败：Text file busy」？",
-                "服务正在运行时 evgrab 文件被占用，系统禁止直接覆写。v1.3 已改为临时文件 + 原子替换，并跳过内容一致的二进制；若仍遇到，点「停止服务」后再点「保存」或「一键拉起」即可。");
-        faq(s5, "提示「释放 evgrab 失败 / can't create /data/local/tmp/taixu/...」？",
-                "多为旧目录残留属主或 SELinux 限制。v1.2 已改为先 chown 目录再通过 base64 写入，不依赖 su 的 stdin 转发。若仍失败，点弹窗「复制」把完整诊断发出来；也可先在 Root 管理器终端执行一次：su -c 'chown -R 0:0 /data/local/tmp/taixu; chmod 700 /data/local/tmp/taixu'，再点「一键拉起」。");
         faq(s5, "点「一键拉起」没反应，状态一直是灰色？",
                 "① 在 Root 管理器里确认已给 taixu 授予 root；② 确认系统是 Android 12+；③ 点「刷新」重试；④ 若仍失败，点「停止服务」后再点「一键拉起」。");
         faq(s5, "按了音量键没有淡灰字？",
@@ -200,8 +194,9 @@ public class GuideActivity extends Activity {
         // section 6
         LinearLayout s6 = section("06", "隐私与须知", "关于数据和适用边界");
         card(s6, "数据只在本机", new String[]{
-                "API Key 与显示参数由你自己填写，保存在本机。",
-                "不提供云同步，不上传你的使用记录。"
+                "API Key 与模型由你自行填写，应用不含手机号、账号、设备标识等个人信息。",
+                "服务日志只记录文本长度与状态，不保存题目、答案或密钥正文；读屏临时文件读取后立即清理。",
+                "所有配置仅保存在本机，本应用不提供云同步、不上传你的使用记录。"
         });
         card(s6, "能力边界", new String[]{
                 "只在显示合成层工作，不注入目标应用、不申请无障碍权限、不请求系统悬浮窗权限。",
