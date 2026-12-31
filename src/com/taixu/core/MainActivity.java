@@ -16,6 +16,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -101,6 +102,7 @@ public class MainActivity extends Activity {
                 int b = body.indexOf('"', a + 1);
                 if (a < 0 || b < 0) return;
                 String remote = body.substring(a + 1, b).replaceFirst("^[vV]", "").trim();
+                Log.i("taixu-upd", "remote=" + remote + " local=" + APP_VERSION + " newer=" + newer(remote, APP_VERSION));
                 if (!newer(remote, APP_VERSION)) return;
                 final String ver = remote;
                 ui.post(() -> {
@@ -116,7 +118,7 @@ public class MainActivity extends Activity {
                             .setNegativeButton("稍后", null)
                             .show();
                 });
-            } catch (Throwable ignored) {}
+            } catch (Throwable t) { Log.i("taixu-upd", "err " + t); }
         }).start();
     }
 
