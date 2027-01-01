@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
         LinearLayout titleRow = row();
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         titleRow.addView(Ui.text(this, "太虚", 22, Ui.INK, true), weight());
-        titleRow.addView(monoSmall("v1.6", Ui.INK_SUBTLE));
+        titleRow.addView(monoSmall("v" + APP_VERSION, Ui.INK_SUBTLE));
         Button btnGuide = Ui.quietBtn(this, "使用教程 ›");
         btnGuide.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         btnGuide.setPadding(Ui.dp(this, 10), 0, 0, 0);
