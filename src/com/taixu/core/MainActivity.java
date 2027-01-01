@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private static final String DAEMON = "com.taixu.core.daemon.Main";
     private static final String LEGACY_DAEMON = "com.taixu.sfghost.Main";
     private static final String SU = "/system/bin/su";
-    private static final String APP_VERSION = "1.6";
+    private static final String APP_VERSION = "1.7";
     private static final String UPDATE_API = "https://api.github.com/repos/taixu1314/taixu/releases/latest";
     private static final String RELEASES_URL = "https://github.com/taixu1314/taixu/releases/latest";
     private static final String[] MODELS = {"deepseek-flash", "deepseek-chat", "deepseek-reasoner", "自定义…"};
