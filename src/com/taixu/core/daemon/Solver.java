@@ -45,7 +45,8 @@ final class Solver {
                 Log.i("ask search -> " + search.length() + " chars");
             }
             String model = (Settings.model == null || Settings.model.isEmpty()) ? Cfg.model : Settings.model;
-            String[] r = Ai.solve(Cfg.apiBase, Cfg.apiKey, model, "（用户手动提问，请直接回答）\n" + q, history, search);
+            String image = readImage(DIR + "/ask.png");
+            String[] r = Ai.solve(Cfg.apiBase, Cfg.apiKey, model, "（用户手动提问，请直接回答）\n" + q, image, history, search);
             if (r == null) { writeReply("请求失败，请重试。"); return; }
             lastAnswer = r[1];
             if ("1".equals(r[2])) {
@@ -69,6 +70,21 @@ final class Solver {
             return new String(b, "UTF-8");
         } catch (Throwable t) {
             return "";
+        }
+    }
+
+    private static String readImage(String path) {
+        try {
+            java.io.File f = new java.io.File(path);
+            if (!f.exists() || f.length() < 1024) return null;
+            byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+            f.delete();
+            String url = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(b);
+            Log.i("ask image b64 len=" + url.length());
+            return url;
+        } catch (Throwable t) {
+            Log.i("ask image err " + t);
+            return null;
         }
     }
 
@@ -105,27 +121,28 @@ final class Solver {
             long t0 = System.currentTimeMillis();
             List<String> lines = Reader.readScreen(Sf.W(), Sf.H());
             Log.i("read " + lines.size() + " lines in " + (System.currentTimeMillis() - t0) + "ms");
-            if (lines.isEmpty()) {
-                flash("未读取到屏幕文字，请确认学习通页面已打开后重试。");
-                return;
-            }
+            String image = Reader.capture();
             StringBuilder sb = new StringBuilder();
             for (String l : lines) sb.append(l).append('\n');
-            String text = sb.toString().trim();
-            Log.i("screen text len=" + text.length());
+            String text = image == null ? sb.toString().trim() : "";
+            Log.i("screen text len=" + text.length() + " image=" + (image != null));
+            if (text.isEmpty() && image == null) {
+                flash("未读取到屏幕内容，请确认学习通页面已打开后重试。");
+                return;
+            }
             if (Cfg.apiKey.isEmpty()) {
                 flash("未配置 API Key。");
                 return;
             }
             Hud.show("正在思考…");
             String search = "";
-            if (Settings.searchOn) {
+            if (Settings.searchOn && !text.isEmpty()) {
                 String q = buildQuery(text);
                 search = Bing.search(q);
                 Log.i("search q len=" + q.length() + " -> " + search.length() + " chars");
             }
             String model = (Settings.model == null || Settings.model.isEmpty()) ? Cfg.model : Settings.model;
-            String[] r = Ai.solve(Cfg.apiBase, Cfg.apiKey, model, text, history, search);
+            String[] r = Ai.solve(Cfg.apiBase, Cfg.apiKey, model, text, image, history, search);
             if (r == null) {
                 Hud.show("请求失败，再按一次音量上键重试。");
                 return;
@@ -152,7 +169,8 @@ final class Solver {
     }
 
     private static String buildQuery(String pageText) {
-        String t = pageText == null ? "" : pageText.replaceAll("\\s+", " ").trim();
+        if (pageText == null || pageText.trim().isEmpty()) return "";
+        String t = pageText.replaceAll("\\s+", " ").trim();
         String[] lines = pageText == null ? new String[0] : pageText.split("\n");
         StringBuilder sb = new StringBuilder();
         for (String ln : lines) {
