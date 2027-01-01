@@ -127,7 +127,7 @@ final class Ai {
                 JSONArray parts = new JSONArray();
                 parts.put(new JSONObject().put("type", "text").put("text", user));
                 parts.put(new JSONObject().put("type", "image_url")
-                        .put("image_url", new JSONObject().put("url", imageUrl)));
+                        .put("image_url", new JSONObject().put("url", imageUrl).put("detail", "high")));
                 userContent = parts;
             }
             msgs.put(new JSONObject().put("role", "user").put("content", userContent));
